@@ -131,9 +131,17 @@ public class StudentDao {
 
     /** 新增学生并返回自增主键 */
     public long insert(Student s) {
+        try (Connection conn = DbUtil.getConnection()) {
+            return insert(conn, s);
+        } catch (SQLException e) {
+            throw new DataAccessException("新增学生失败", e);
+        }
+    }
+
+    /** 在给定连接上新增学生，不关闭连接；由调用方负责事务（学生档案 + 登录账号同事务）。 */
+    public long insert(Connection conn, Student s) {
         String sql = "INSERT INTO t_student (sno, sname, gender, class_name) VALUES (?, ?, ?, ?)";
-        try (Connection conn = DbUtil.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, s.getSno());
             ps.setString(2, s.getSname());
             ps.setString(3, s.getGender());
@@ -153,9 +161,17 @@ public class StudentDao {
     }
 
     public void update(Student s) {
+        try (Connection conn = DbUtil.getConnection()) {
+            update(conn, s);
+        } catch (SQLException e) {
+            throw new DataAccessException("修改学生失败", e);
+        }
+    }
+
+    /** 在给定连接上修改学生，不关闭连接；由调用方负责事务。 */
+    public void update(Connection conn, Student s) {
         String sql = "UPDATE t_student SET sno = ?, sname = ?, gender = ?, class_name = ? WHERE id = ?";
-        try (Connection conn = DbUtil.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, s.getSno());
             ps.setString(2, s.getSname());
             ps.setString(3, s.getGender());
@@ -168,9 +184,17 @@ public class StudentDao {
     }
 
     public void delete(long id) {
+        try (Connection conn = DbUtil.getConnection()) {
+            delete(conn, id);
+        } catch (SQLException e) {
+            throw new DataAccessException("删除学生失败", e);
+        }
+    }
+
+    /** 在给定连接上删除学生，不关闭连接；由调用方负责事务（账号 + 学生档案同事务）。 */
+    public void delete(Connection conn, long id) {
         String sql = "DELETE FROM t_student WHERE id = ?";
-        try (Connection conn = DbUtil.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, id);
             ps.executeUpdate();
         } catch (SQLException e) {

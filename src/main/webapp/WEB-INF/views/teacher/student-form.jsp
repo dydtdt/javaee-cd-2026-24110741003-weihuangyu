@@ -52,7 +52,7 @@
                     <label for="className">班级<span class="req">*</span></label>
                     <input type="text" id="className" name="className" list="classList"
                            value="<c:out value='${student.className}'/>"
-                           placeholder="例如 计算机2101" maxlength="40" required>
+                           placeholder="例如 软件2301班" maxlength="40" required>
                     <datalist id="classList">
                         <c:forEach items="${classNames}" var="cn">
                             <option value="<c:out value='${cn}'/>"></option>

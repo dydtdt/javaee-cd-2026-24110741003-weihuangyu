@@ -9,7 +9,11 @@ import com.grade.model.ScoreAudit;
 import com.grade.model.ScoreRow;
 import com.grade.model.Student;
 import com.grade.model.User;
+import com.grade.util.DataAccessException;
+import com.grade.util.DbUtil;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -82,37 +86,56 @@ public class ScoreService {
         int unchanged = 0;
         List<String> problems = new ArrayList<String>();
 
-        for (Map.Entry<Long, String> entry : inputs.entrySet()) {
-            long studentId = entry.getKey().longValue();
-            String raw = entry.getValue() == null ? "" : entry.getValue().trim();
-            Double oldScore = scoreDao.findScore(studentId, courseId);
+        // 一次批量保存中所有「成绩写入 + 审计写入」处于同一事务：
+        // 任一条失败则整批回滚，避免出现「成绩改了但审计没记」的数据不一致。
+        try (Connection conn = DbUtil.getConnection()) {
+            boolean autoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try {
+                for (Map.Entry<Long, String> entry : inputs.entrySet()) {
+                    long studentId = entry.getKey().longValue();
+                    String raw = entry.getValue() == null ? "" : entry.getValue().trim();
+                    Double oldScore = scoreDao.findScore(conn, studentId, courseId);
 
-            if (raw.isEmpty()) {
-                if (oldScore != null) {
-                    scoreDao.deleteScore(studentId, courseId);
-                    writeAudit(studentId, courseId, ScoreAudit.ACTION_DELETE,
-                            oldScore, null, operatorId, operatorName);
-                    cleared++;
+                    if (raw.isEmpty()) {
+                        if (oldScore != null) {
+                            scoreDao.deleteScore(conn, studentId, courseId);
+                            writeAudit(conn, studentId, courseId, ScoreAudit.ACTION_DELETE,
+                                    oldScore, null, operatorId, operatorName);
+                            cleared++;
+                        }
+                        continue;
+                    }
+
+                    Double value = parseScore(raw);
+                    if (value == null) {
+                        invalid++;
+                        problems.add(raw);
+                        continue;
+                    }
+                    if (oldScore != null && Math.abs(oldScore.doubleValue() - value.doubleValue()) < 0.005) {
+                        unchanged++;
+                        continue;
+                    }
+
+                    scoreDao.saveOrUpdate(conn, studentId, courseId, value.doubleValue());
+                    writeAudit(conn, studentId, courseId,
+                            oldScore == null ? ScoreAudit.ACTION_CREATE : ScoreAudit.ACTION_UPDATE,
+                            oldScore, value, operatorId, operatorName);
+                    saved++;
                 }
-                continue;
+                conn.commit();
+            } catch (RuntimeException e) {
+                conn.rollback();
+                throw new DataAccessException("保存成绩失败，本次修改已全部回滚", e);
+            } catch (SQLException e) {
+                conn.rollback();
+                throw new DataAccessException("保存成绩失败（数据库错误），本次修改已全部回滚", e);
+            } finally {
+                conn.setAutoCommit(autoCommit);
             }
-
-            Double value = parseScore(raw);
-            if (value == null) {
-                invalid++;
-                problems.add(raw);
-                continue;
-            }
-            if (oldScore != null && Math.abs(oldScore.doubleValue() - value.doubleValue()) < 0.005) {
-                unchanged++;
-                continue;
-            }
-
-            scoreDao.saveOrUpdate(studentId, courseId, value.doubleValue());
-            writeAudit(studentId, courseId,
-                    oldScore == null ? ScoreAudit.ACTION_CREATE : ScoreAudit.ACTION_UPDATE,
-                    oldScore, value, operatorId, operatorName);
-            saved++;
+        } catch (SQLException e) {
+            throw new DataAccessException("保存成绩失败", e);
         }
 
         StringBuilder sb = new StringBuilder();
@@ -130,8 +153,8 @@ public class ScoreService {
         return sb.toString();
     }
 
-    /** 写一条成绩变更审计记录 */
-    private void writeAudit(long studentId, long courseId, String action,
+    /** 写一条成绩变更审计记录（同一连接，随批量保存事务提交或回滚） */
+    private void writeAudit(Connection conn, long studentId, long courseId, String action,
                             Double oldScore, Double newScore, Long operatorId, String operatorName) {
         ScoreAudit audit = new ScoreAudit();
         audit.setStudentId(Long.valueOf(studentId));
@@ -141,7 +164,7 @@ public class ScoreService {
         audit.setNewScore(newScore);
         audit.setOperatorId(operatorId);
         audit.setOperatorName(operatorName);
-        auditDao.insert(audit);
+        auditDao.insert(conn, audit);
     }
 
     private Double parseScore(String raw) {

@@ -46,9 +46,17 @@ public class UserDao {
 
     /** 新增学生时同步建一个登录账号（用户名＝学号，初始密码 123456） */
     public void insertStudentAccount(long studentId, String sno, String sname) {
+        try (Connection conn = DbUtil.getConnection()) {
+            insertStudentAccount(conn, studentId, sno, sname);
+        } catch (SQLException e) {
+            throw new DataAccessException("创建学生登录账号失败", e);
+        }
+    }
+
+    /** 带连接版本：与 t_student 的 insert 处于同一事务。 */
+    public void insertStudentAccount(Connection conn, long studentId, String sno, String sname) {
         String sql = "INSERT INTO t_user (username, password, role, student_id, display_name) VALUES (?, ?, ?, ?, ?)";
-        try (Connection conn = DbUtil.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, sno);
             ps.setString(2, PasswordUtil.sha256(DEFAULT_STUDENT_PASSWORD));
             ps.setString(3, User.ROLE_STUDENT);
@@ -62,9 +70,17 @@ public class UserDao {
 
     /** 修改学生资料时同步账号信息 */
     public void updateStudentAccount(long studentId, String sno, String sname) {
+        try (Connection conn = DbUtil.getConnection()) {
+            updateStudentAccount(conn, studentId, sno, sname);
+        } catch (SQLException e) {
+            throw new DataAccessException("同步学生登录账号失败", e);
+        }
+    }
+
+    /** 带连接版本。 */
+    public void updateStudentAccount(Connection conn, long studentId, String sno, String sname) {
         String sql = "UPDATE t_user SET username = ?, display_name = ? WHERE student_id = ?";
-        try (Connection conn = DbUtil.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, sno);
             ps.setString(2, sname);
             ps.setLong(3, studentId);
@@ -75,9 +91,17 @@ public class UserDao {
     }
 
     public void deleteByStudentId(long studentId) {
+        try (Connection conn = DbUtil.getConnection()) {
+            deleteByStudentId(conn, studentId);
+        } catch (SQLException e) {
+            throw new DataAccessException("删除学生登录账号失败", e);
+        }
+    }
+
+    /** 带连接版本。 */
+    public void deleteByStudentId(Connection conn, long studentId) {
         String sql = "DELETE FROM t_user WHERE student_id = ?";
-        try (Connection conn = DbUtil.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, studentId);
             ps.executeUpdate();
         } catch (SQLException e) {

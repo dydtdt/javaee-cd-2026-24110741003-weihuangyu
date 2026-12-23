@@ -3,8 +3,12 @@ package com.grade.service;
 import com.grade.dao.StudentDao;
 import com.grade.dao.UserDao;
 import com.grade.model.Student;
+import com.grade.util.DataAccessException;
+import com.grade.util.DbUtil;
 import com.grade.util.Page;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.List;
 
 /**
@@ -57,20 +61,55 @@ public class StudentService {
         if (studentDao.existsSno(student.getSno(), isNew ? null : student.getId())) {
             return "学号 " + student.getSno() + " 已存在，请换一个";
         }
-        if (isNew) {
-            long id = studentDao.insert(student);
-            userDao.insertStudentAccount(id, student.getSno(), student.getSname());
-        } else {
-            studentDao.update(student);
-            userDao.updateStudentAccount(student.getId(), student.getSno(), student.getSname());
+        // 学生档案与登录账号必须一起成功或一起失败，放在同一事务里
+        try (Connection conn = DbUtil.getConnection()) {
+            boolean autoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try {
+                if (isNew) {
+                    long id = studentDao.insert(conn, student);
+                    userDao.insertStudentAccount(conn, id, student.getSno(), student.getSname());
+                } else {
+                    studentDao.update(conn, student);
+                    userDao.updateStudentAccount(conn, student.getId(), student.getSno(), student.getSname());
+                }
+                conn.commit();
+            } catch (RuntimeException e) {
+                conn.rollback();
+                throw new DataAccessException("保存学生失败，本次修改已全部回滚", e);
+            } catch (SQLException e) {
+                conn.rollback();
+                throw new DataAccessException("保存学生失败（数据库错误），本次修改已全部回滚", e);
+            } finally {
+                conn.setAutoCommit(autoCommit);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("保存学生失败", e);
         }
         return null;
     }
 
-    /** 删除学生（成绩与登录账号一并清理） */
+    /** 删除学生（成绩与登录账号一并清理；成绩由外键 ON DELETE CASCADE 随之删除） */
     public void delete(long id) {
-        userDao.deleteByStudentId(id);
-        studentDao.delete(id);
+        try (Connection conn = DbUtil.getConnection()) {
+            boolean autoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try {
+                userDao.deleteByStudentId(conn, id);
+                studentDao.delete(conn, id);
+                conn.commit();
+            } catch (RuntimeException e) {
+                conn.rollback();
+                throw new DataAccessException("删除学生失败，本次修改已全部回滚", e);
+            } catch (SQLException e) {
+                conn.rollback();
+                throw new DataAccessException("删除学生失败（数据库错误），本次修改已全部回滚", e);
+            } finally {
+                conn.setAutoCommit(autoCommit);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("删除学生失败", e);
+        }
     }
 
     private String validate(Student s) {

@@ -4,23 +4,23 @@
    ===================================================================== */
 
 :root {
-    --bg: #f4f6fb;
+    --bg: #f1f7f6;
     --surface: #ffffff;
     --ink: #1f2937;
     --muted: #6b7280;
     --line: #e5e7eb;
-    --primary: #4f46e5;
-    --primary-dark: #4338ca;
-    --primary-soft: #eef2ff;
+    --primary: #0d9488;
+    --primary-dark: #0f766e;
+    --primary-soft: #ccfbf1;
     --green: #16a34a;
     --green-soft: #dcfce7;
     --red: #dc2626;
     --red-soft: #fee2e2;
     --amber: #d97706;
     --amber-soft: #fef3c7;
-    --sidebar: #1e2438;
-    --sidebar-ink: #cbd5e1;
-    --radius: 12px;
+    --sidebar: #0e3a38;
+    --sidebar-ink: #c9e8e5;
+    --radius: 14px;
     --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px -12px rgba(16, 24, 40, .18);
 }
 
@@ -63,7 +63,7 @@ body.login-page {
     align-items: center;
     justify-content: center;
     min-height: 100vh;
-    background: radial-gradient(1200px 600px at 15% 10%, #312e81 0%, #0f172a 45%, #020617 100%);
+    background: radial-gradient(1200px 600px at 15% 10%, #115e59 0%, #0b2b2a 45%, #041414 100%);
     padding: 24px;
 }
 
@@ -86,7 +86,7 @@ body.login-page {
     height: 52px;
     border-radius: 14px;
     margin: 0 auto 12px;
-    background: linear-gradient(135deg, #6366f1, #4338ca);
+    background: linear-gradient(135deg, #14b8a6, #0f766e);
     color: #fff;
     font-size: 22px;
     font-weight: 700;
@@ -110,7 +110,7 @@ body.login-page {
     padding: 12px 14px;
     border-radius: 10px;
     background: var(--primary-soft);
-    color: #3730a3;
+    color: #115e59;
     font-size: 12.5px;
     line-height: 1.9;
 }
@@ -159,7 +159,7 @@ body.login-page {
     height: 34px;
     border-radius: 9px;
     flex: 0 0 34px;
-    background: linear-gradient(135deg, #818cf8, #4338ca);
+    background: linear-gradient(135deg, #5eead4, #0f766e);
     color: #fff;
     font-weight: 700;
     font-size: 15px;
@@ -207,9 +207,9 @@ body.login-page {
 }
 
 .nav-item.active {
-    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    background: linear-gradient(135deg, #14b8a6, #0d9488);
     color: #fff;
-    box-shadow: 0 6px 16px -8px #4f46e5;
+    box-shadow: 0 6px 16px -8px #0d9488;
 }
 
 .nav-item .ico {
@@ -281,7 +281,7 @@ body.login-page {
     width: 26px;
     height: 26px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #818cf8, #4f46e5);
+    background: linear-gradient(135deg, #5eead4, #0d9488);
     color: #fff;
     font-size: 12px;
     display: flex;
@@ -451,7 +451,7 @@ table.data th.center {
 .badge-pass { background: var(--green-soft); color: #15803d; }
 .badge-fail { background: var(--red-soft); color: #b91c1c; }
 .badge-none { background: #f1f5f9; color: #64748b; }
-.badge-info { background: var(--primary-soft); color: #3730a3; }
+.badge-info { background: var(--primary-soft); color: #115e59; }
 .badge-warn { background: var(--amber-soft); color: #92400e; }
 
 /* ===================== 及格率进度条 ===================== */
@@ -676,7 +676,7 @@ input.score-input.invalid {
 .alert-info {
     background: var(--primary-soft);
     border-color: #dbe0ff;
-    color: #3730a3;
+    color: #115e59;
 }
 
 /* ===================== 分页 ===================== */

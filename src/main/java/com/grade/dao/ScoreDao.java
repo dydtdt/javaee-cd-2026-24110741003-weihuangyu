@@ -24,9 +24,20 @@ public class ScoreDao {
      * 写入或更新一条成绩（先 UPDATE，没有命中再 INSERT，H2 与 MySQL 通用）。
      */
     public void saveOrUpdate(long studentId, long courseId, double score) {
+        try (Connection conn = DbUtil.getConnection()) {
+            saveOrUpdate(conn, studentId, courseId, score);
+        } catch (SQLException e) {
+            throw new DataAccessException("保存成绩失败", e);
+        }
+    }
+
+    /**
+     * 在给定连接上写入或更新成绩，不关闭连接；由调用方负责事务提交与回滚。
+     */
+    public void saveOrUpdate(Connection conn, long studentId, long courseId, double score) {
         String update = "UPDATE t_score SET score = ?, update_time = CURRENT_TIMESTAMP WHERE student_id = ? AND course_id = ?";
         String insert = "INSERT INTO t_score (student_id, course_id, score, update_time) VALUES (?, ?, ?, CURRENT_TIMESTAMP)";
-        try (Connection conn = DbUtil.getConnection()) {
+        try {
             int updated;
             try (PreparedStatement ps = conn.prepareStatement(update)) {
                 ps.setDouble(1, score);
@@ -48,9 +59,17 @@ public class ScoreDao {
     }
 
     public void deleteScore(long studentId, long courseId) {
+        try (Connection conn = DbUtil.getConnection()) {
+            deleteScore(conn, studentId, courseId);
+        } catch (SQLException e) {
+            throw new DataAccessException("删除成绩失败", e);
+        }
+    }
+
+    /** 在给定连接上删除成绩，不关闭连接；由调用方负责事务。 */
+    public void deleteScore(Connection conn, long studentId, long courseId) {
         String sql = "DELETE FROM t_score WHERE student_id = ? AND course_id = ?";
-        try (Connection conn = DbUtil.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, studentId);
             ps.setLong(2, courseId);
             ps.executeUpdate();
@@ -60,9 +79,17 @@ public class ScoreDao {
     }
 
     public Double findScore(long studentId, long courseId) {
+        try (Connection conn = DbUtil.getConnection()) {
+            return findScore(conn, studentId, courseId);
+        } catch (SQLException e) {
+            throw new DataAccessException("查询单条成绩失败", e);
+        }
+    }
+
+    /** 在给定连接上查询单条成绩，不关闭连接；由调用方负责事务。 */
+    public Double findScore(Connection conn, long studentId, long courseId) {
         String sql = "SELECT score FROM t_score WHERE student_id = ? AND course_id = ?";
-        try (Connection conn = DbUtil.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, studentId);
             ps.setLong(2, courseId);
             try (ResultSet rs = ps.executeQuery()) {

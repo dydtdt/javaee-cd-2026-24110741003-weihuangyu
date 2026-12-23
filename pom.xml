@@ -10,7 +10,7 @@
     <packaging>war</packaging>
 
     <name>grade-manager</name>
-    <description>班级学生成绩管理系统（JavaEE8 / javax.* / Tomcat9 / JDK8 / Maven / MySQL8）</description>
+    <description>班级学生成绩管理（教师录入、学生查询、平均分、及格率）（JavaEE8 / javax.* / Tomcat9 / JDK8 / Maven / MySQL8）</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

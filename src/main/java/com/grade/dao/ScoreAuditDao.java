@@ -25,11 +25,19 @@ public class ScoreAuditDao {
                     + "LEFT JOIN t_course c ON c.id = a.course_id ";
 
     public void insert(ScoreAudit audit) {
+        try (Connection conn = DbUtil.getConnection()) {
+            insert(conn, audit);
+        } catch (SQLException e) {
+            throw new DataAccessException("写入成绩变更审计记录失败", e);
+        }
+    }
+
+    /** 在给定连接上写入审计记录，不关闭连接；由调用方负责事务。 */
+    public void insert(Connection conn, ScoreAudit audit) {
         String sql = "INSERT INTO t_score_audit "
                 + "(student_id, course_id, action, old_score, new_score, operator_id, operator_name) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?)";
-        try (Connection conn = DbUtil.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, audit.getStudentId().longValue());
             ps.setLong(2, audit.getCourseId().longValue());
             ps.setString(3, audit.getAction());
