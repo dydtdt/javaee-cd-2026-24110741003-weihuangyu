@@ -61,6 +61,14 @@ mvn clean package -DskipTests
 - **自动初始化**：`db.properties` 中 `db.autoInit=true` 时，启动时若检测到 `t_student` 表不存在，会自动执行这两个脚本（幂等：`CREATE TABLE IF NOT EXISTS`）。
 - **配置外置**：`db.properties` 中连接项为占位符 `${GRADE_DB_URL:...}`、`${GRADE_DB_USER:...}`、`${GRADE_DB_PASSWORD:}`，优先 JVM 系统属性，其次环境变量，最后默认值。本机开发可用 `db-local.properties`（已 `.gitignore`）直接填密码。
 
+```properties
+# src/main/resources/db-local.properties（已被 .gitignore 排除，仅本机用）
+db.username=root
+db.password=你的数据库密码
+```
+
+或通过环境变量注入：`GRADE_DB_URL` / `GRADE_DB_USER` / `GRADE_DB_PASSWORD`（示例见 `db/README.md`）。
+
 ## 4. 目录说明
 
 ```text
